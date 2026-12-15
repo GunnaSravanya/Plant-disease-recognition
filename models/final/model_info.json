@@ -1,0 +1,44 @@
+{
+  "arch": "efficientnet_b0",
+  "augmentation": "tradv2",
+  "source_run": "tradv2_efficientnet_b0_s0",
+  "classes": [
+    "Cotton___Alternaria_Leaf_Spot",
+    "Cotton___Bacterial_Blight",
+    "Cotton___Fusarium_Wilt",
+    "Cotton___Healthy",
+    "Cotton___Verticillium_Wilt",
+    "Groundnut___Alternaria_Leaf_Spot",
+    "Groundnut___Healthy",
+    "Groundnut___Leaf_Spot_Early_Late",
+    "Groundnut___Rosette",
+    "Groundnut___Rust",
+    "Rice___Bacterial_Leaf_Blight",
+    "Rice___Brown_Spot",
+    "Rice___Healthy",
+    "Rice___Leaf_Blast",
+    "Rice___Leaf_Scald",
+    "Rice___Sheath_Blight"
+  ],
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "uncertain_below": 0.5,
+  "metrics": {
+    "internal_val_macro_f1": 0.9819756516036323,
+    "external_macro_f1": 0.5277879916266685,
+    "external_accuracy": 0.6388950439471157,
+    "config_external_macro_f1_mean": 0.5325,
+    "config_external_macro_f1_sd": 0.0056,
+    "n_seeds": 3
+  },
+  "note": "External macro-F1 measured on an unseen dataset from different sources/regions. Cotton Fusarium Wilt, Rice Bacterial Leaf Blight and Rice Leaf Blast generalize poorly."
+}

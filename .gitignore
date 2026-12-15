@@ -1,0 +1,23 @@
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Datasets and generated data
+dataset/
+processed/
+synthetic/
+
+# Training outputs
+runs/
+reports/
+*.log
+
+# System files
+.DS_Store
+Thumbs.db

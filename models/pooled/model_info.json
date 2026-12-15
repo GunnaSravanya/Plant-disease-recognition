@@ -1,0 +1,46 @@
+{
+  "arch": "efficientnet_b0",
+  "augmentation": "pooled: tradv2 on internal images, strong traditional on external images",
+  "training_data": "internal train + 85% of external photo groups",
+  "source_run": "pooled_tradv2_efficientnet_b0_s1",
+  "classes": [
+    "Cotton___Alternaria_Leaf_Spot",
+    "Cotton___Bacterial_Blight",
+    "Cotton___Fusarium_Wilt",
+    "Cotton___Healthy",
+    "Cotton___Verticillium_Wilt",
+    "Groundnut___Alternaria_Leaf_Spot",
+    "Groundnut___Healthy",
+    "Groundnut___Leaf_Spot_Early_Late",
+    "Groundnut___Rosette",
+    "Groundnut___Rust",
+    "Rice___Bacterial_Leaf_Blight",
+    "Rice___Brown_Spot",
+    "Rice___Healthy",
+    "Rice___Leaf_Blast",
+    "Rice___Leaf_Scald",
+    "Rice___Sheath_Blight"
+  ],
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "uncertain_below": 0.5,
+  "metrics": {
+    "val_macro_f1": 0.9585613312861592,
+    "val_acc": 0.9640874959190336,
+    "val_internal_macro_f1": 0.985883606691737,
+    "val_external_macro_f1": 0.9570543118011651,
+    "seeds_val_macro_f1_mean": 0.9548,
+    "seeds_val_macro_f1_sd": 0.0042,
+    "n_seeds": 3
+  },
+  "note": "Validation scores are IN-DOMAIN (the model has seen both sources). Performance on unseen sources must be confirmed on an independent dataset."
+}
