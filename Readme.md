@@ -8,19 +8,11 @@ pip install numpy pandas scikit-learn opencv-python matplotlib pillow
 
 C:\venvs\plantdg\Scripts\activate
 
-# Datasets:
-train:
-cotton:mendely
-rice:kaggle
-groundnut:mendely
-external:
-cotton:kaggle
-rice:mendely
-grondnut:kaggle
-
 # Plant Disease Recognition (Rice, Cotton, Groundnut)
 
-This project trains a deep learning model to recognise leaf diseases in rice, cotton and groundnut. The model is trained on one group of public datasets and tested on a completely different group, to check how well it works on photos it has never seen (domain generalization). We compared traditional augmentation, GAN and conditional GAN augmentation, and three CNN models, and packaged the best one as a Python module.
+This project trains a deep learning model to recognise leaf diseases in rice, cotton and groundnut (16 classes). Models are trained on one group of public datasets and tested on completely different datasets, to check how well they work on photos they have never seen (domain generalization). We compared traditional augmentation, GAN and conditional GAN augmentation and three CNN models, studied why models fail on new datasets, and packaged the best model with a photo-quality check as a module for an app.
+
+**Deployed model:** pooled v2 (EfficientNet-B0, trained on internal + external + Paddy Doctor data) with a photo-quality gate, in `models\pooled_v2`. On valid close-up photos from new sources it is correct for about 78% of cotton and 73% of groundnut photos, or 86% and 81% when the user selects the crop. Rice is experimental.
 
 ---
 
@@ -28,31 +20,41 @@ This project trains a deep learning model to recognise leaf diseases in rice, co
 
 **Python 3.12** is the programming language for the whole project, because almost all deep learning tools are built for Python.
 
-**Virtual environment (venv)** keeps this project's packages separate from the rest of the computer, so versions do not clash. We used it instead of Anaconda because the Anaconda installation only had a CPU version of PyTorch.
+**Virtual environment (venv)** keeps this project's packages separate from the rest of the computer. We used it instead of Anaconda because the Anaconda installation only had a CPU version of PyTorch.
 
-**PyTorch with CUDA 12.8** is the deep learning framework used to build, train and run all models. The CUDA build lets it use the NVIDIA RTX 4090 GPU, which makes training many times faster than on the CPU.
+**PyTorch with CUDA 12.8** is the deep learning framework used to build, train and run all models. The CUDA build uses the NVIDIA RTX 4090 GPU, which makes training many times faster.
 
-**torchvision** provides the pre-trained models (ResNet-50, EfficientNet-B0, MobileNetV3) and the basic image augmentation functions.
+**torchvision** provides the pre-trained models and basic image augmentation functions.
 
-**ResNet-50, EfficientNet-B0 and MobileNetV3** are the three CNN architectures we compared. ResNet-50 is a large, widely used model; EfficientNet-B0 is accurate and small; MobileNetV3 is the lightest and is designed for phones. All of them start with ImageNet weights (transfer learning) and are then fine-tuned on our data.
+**ResNet-50, EfficientNet-B0 and MobileNetV3** are the three CNN models we compared. All start with ImageNet weights (transfer learning) and are fine-tuned on our data. EfficientNet-B0 was chosen for deployment because it is as accurate as ResNet-50 but six times smaller.
 
-**GAN and conditional GAN (written in PyTorch)** generate artificial leaf images, to test whether synthetic data helps the model generalize.
+**MobileNetV3-Small** is used for the photo-quality gate, a small extra model that checks whether a photo is a close-up of a leaf or a far-away field view.
 
-**NumPy** is used for fast array calculations, for example in image hashing and duplicate detection.
+**GAN and conditional GAN (written in PyTorch)** generate artificial leaf images, to test whether synthetic data helps.
 
-**pandas** is used to collect results from many experiments into summary tables and CSV files.
+**NumPy, pandas and scikit-learn** are used for calculations, result tables and evaluation metrics (accuracy, macro-F1, confusion matrices).
 
-**scikit-learn** is used to calculate the evaluation metrics (accuracy, macro-F1, confusion matrices).
+**Pillow (PIL) and matplotlib** are used to open, resize and save images and to draw graphs, previews and heatmaps.
 
-**Pillow (PIL)** is used to open, resize, flip and save images.
+**Grad-CAM** shows which part of an image the model looked at. We used it to check whether the model looks at the disease spots or at the background.
 
-**matplotlib** is used to draw graphs, augmentation previews, Grad-CAM heatmaps and image grids.
+**dHash (perceptual hashing)** turns each image into a 64-bit fingerprint so near-identical images can be found quickly. We made it flip- and rotation-invariant and used it to remove duplicates and check for data leakage.
 
-**Grad-CAM** is an explainability method that shows which part of an image the model looked at. We used it to check whether the model looks at the disease spots or at the background.
+**VS Code, Command Prompt and a Kaggle Notebook** were used to write and run the code. The Kaggle Notebook was used to extract only the needed part of the very large COT-AD dataset.
 
-**dHash (perceptual hashing)** turns each image into a small 64-bit fingerprint, so near-identical images can be found quickly. We used it to remove duplicates and to check for data leakage.
+---
 
-**VS Code and Command Prompt** were used to write and run the code on Windows.
+## Datasets
+
+We used nine public datasets in three groups.
+
+**Internal (training):** cotton from Ripon et al. (Mendeley), groundnut from Sasmal et al. (West Bengal, Mendeley), rice from Kaggle user anshulm257. 16 classes, 6,642 images after cleaning.
+
+**External (first unseen test, later added to training for the pooled models):** groundnut from Aishwarya and Reddy (Koppal, Karnataka), rice from Sethy et al. (Odisha) with healthy rice probably from RiceLeafBD, cotton from Kaggle. 10 classes, 13,539 images (6,788 distinct photos).
+
+**Third (final independent test):** rice from Paddy Doctor (Tamil Nadu), cotton from COT-AD DSLR leaf images (IIT Gandhinagar team), groundnut from a Kenya dataset on Zenodo. 7,548 images, stored as `dataset\third_dataset\<Crop>\<Disease>`.
+
+Six training classes do not exist in the external set: cotton Alternaria and Verticillium, groundnut Alternaria and Rosette, rice Leaf Scald and Sheath Blight.
 
 ---
 
@@ -60,145 +62,301 @@ This project trains a deep learning model to recognise leaf diseases in rice, co
 
 ### Project root
 
-**check_duplicates.py** checks how many validation images have a near-identical copy in the training set. We created it because we suspected the validation score was too optimistic, and it found 150 such images.
+**check_duplicates.py** checks how many validation images have a near-identical copy in the training set. It found 150, so the validation score was too optimistic.
 
-**group_split.py** creates a new training/validation split where all copies of the same photo stay on the same side. We created it to stop copies from leaking into validation and making the score look better than it is.
+**group_split.py** creates a training/validation split where all copies of the same photo stay on the same side, so copies cannot leak into validation.
 
 ### src
 
-**prepare_data.py** cleans and organises all raw data. It renames folders to 16 standard class names, removes duplicate files, removes test images that are copies of training images, resizes images to 256×256, and writes the split files. We created it so that every later step starts from clean, consistent data.
+**prepare_data.py** cleans and organises the raw data: standard class names, duplicate removal, removal of test images that copy training images, resizing to 256×256 and the split files.
 
 ### src\traditional_augumentation
 
-**common.py** contains everything shared by the classifier experiments: data loading, the augmentation methods (baseline, traditional and tradv2 with background swap), the training loop, early stopping, and all evaluation metrics. We created it so that the three models are trained in exactly the same way and can be compared fairly.
+**common.py** contains everything shared by the classifier experiments: data loading, the augmentation methods (baseline, traditional and tradv2 with background swap), the training loop, early stopping and all metrics. It makes the three models directly comparable.
 
-**train_resnet50.py, train_efficientnet.py, train_mobilenetv3.py** each define one model and start training with the shared code. We created separate files so each model can be run on its own with different augmentations and seeds.
+**train_resnet50.py, train_efficientnet.py, train_mobilenetv3.py** each define one model and start training with the shared code.
 
-**preveiw_augumentations.py** saves a picture showing what the augmented images look like. We created it to check visually that augmentation keeps the disease spots and does not create unrealistic images.
+**preveiw_augumentations.py** saves a picture of augmented images, to check visually that augmentation keeps the disease spots and looks realistic.
 
-**compare_results.py** collects the results of all runs and makes a summary table and comparison chart. We created it to compare all augmentation and model combinations in one place.
+**compare_results.py** collects the results of all runs into one summary table and chart.
 
-**diagnose_external.py** shows the score of each class on the external dataset and where wrong predictions go. We created it to understand why the models fail on unseen data.
+**diagnose_external.py** shows the score of each class on the external dataset and where wrong predictions go.
 
 ### src\gan_augumentation
 
-**gan_common.py** contains the shared GAN code: generator and discriminator networks, weight initialisation, DiffAugment and helper functions. We created it so both GAN types use the same building blocks.
+**gan_common.py** contains the shared GAN building blocks: generator, discriminator, weight initialisation and DiffAugment.
 
-**train_gan.py** trains one GAN for each disease class. We created it to generate extra images per class.
+**train_gan.py** trains one GAN per disease class.
 
-**train_cgan.py** trains one conditional GAN that can generate any class on request. We created it to compare a single class-aware generator with separate per-class GANs.
+**train_cgan.py** trains one conditional GAN that can generate any class.
 
-**generate_gan.py** generates synthetic images and keeps only good ones (recognised by classifiers and with a realistic lesion area). We created it so that poor-quality fake images do not harm training.
+**generate_gan.py** generates synthetic images and keeps only good ones (recognised by classifiers and with a realistic lesion area).
 
-**train_with_synthetic.py** trains the classifiers on real plus synthetic images. We created it to measure whether GAN or cGAN images improve performance on unseen data.
+**train_with_synthetic.py** trains the classifiers on real plus synthetic images.
 
 ### src\deploy
 
-**select_best_model.py** picks the best model from all experiments, copies it into `models\final` with its settings, and re-tests it to confirm it works correctly. We created it so model selection is fair and repeatable.
+**select_best_model.py** picks the best forward-direction model, packages it into `models\final` and re-tests it to confirm the package works.
 
-**plant_disease_model.py** is the final module for an application. It predicts the disease from a photo, gives a confidence score, marks uncertain results, accepts a crop hint, and can produce a Grad-CAM heatmap. We created it so the model can be used directly in a project or app.
+**plant_disease_model.py** is the module for the app. It predicts the disease, gives a confidence and the top three guesses, marks uncertain results, accepts a crop hint, runs the photo-quality gate and draws Grad-CAM heatmaps.
 
-**evaluate_uncertainity.py** measures how accuracy changes when uncertain predictions are flagged and when the user tells the crop. We created it to decide the best settings for a real application.
+**evaluate_uncertainity.py** measures how accuracy changes with the confidence threshold and with the crop hint.
 
-**cam_grid.py** makes Grad-CAM pictures of correct and wrong predictions for every class. We created it to see what the model looks at and to understand its mistakes.
+**cam_grid.py** makes Grad-CAM pictures of correct and wrong predictions for the final model; **cam_grid_pooled.py** does the same for the pooled model on its validation images.
 
-**dedup_external.py** finds hidden copies (flipped, rotated or shifted versions of the same photo) in the test dataset and re-tests the model on distinct photos only. We created it after noticing repeated images in the Grad-CAM pictures.
+**dedup_external.py** finds hidden copies (flipped, rotated or shifted) inside the external set and re-tests the model on distinct photos only.
 
-**rescore_unique.py** re-tests all 63 trained models on distinct test photos only. We created it to confirm that the hidden copies did not change our comparison results.
+**rescore_unique.py** re-tests all 63 trained models on distinct external photos.
 
-**check_leakage.py** checks with flip-proof hashing whether validation or test images have copies in the training set. We created it to prove that our scores are not inflated by leakage.
+**check_leakage.py** checks with flip-proof hashing whether validation or test images have copies in the training set.
 
-**cross_dataset.py** trains models on other dataset combinations: trained on the external dataset and tested on the internal one (reverse), or trained on both together (pooled). We created it to check whether the problem is in the model or in the datasets, and to build a stronger final model.
+**cross_dataset.py** trains the reverse model (external → internal) and the pooled model (internal + external), with tradv2 for lab images.
 
-**package_pooled.py**  picks the best of the three pooled runs (seed 1), copies its weights into models\pooled with a settings file (model_info.json) and the prediction module, then re-tests the package to confirm it gives the same score as in training. The result is a ready-to-use pooled model.
+**package_pooled.py** packages the best pooled model into `models\pooled` and verifies it.
+
+**test_third_dataset.py** tests the final and pooled models on the independent third dataset, after an overlap check.
+
+**diagnose_rice.py** investigates why rice fails on Paddy Doctor, with a tiling test and Grad-CAM.
+
+**rice_loso.py** runs leave-one-source-out tests for rice: train on two rice sources, test on the third.
+
+**train_photo_gate.py** trains the photo-quality gate (blur, brightness and close-up vs field-view check) and copies it into the model folders.
+
+**eval_gate_confidence.py** measures accuracy in real use: with the photo gate, with confidence and with the crop hint.
+
+**train_pooled_v2.py** trains pooled v2 (internal + external + Paddy Doctor rice), packages it into `models\pooled_v2` with the photo gate, and tests it on the independent cotton and groundnut data.
 
 ---
 
-## Folders created by the scripts
+## Folders
 
-**splits** stores the lists of training, validation and test images, plus the duplicate groups.
-**processed** stores the cleaned and resized images.
+**dataset** stores the raw data; **dataset\third_dataset** the independent test set.
+**processed** stores the cleaned 256×256 images.
+**splits** stores the image lists for training, validation and test; **splits\dedup** the duplicate groups (external and Paddy Doctor).
 **synthetic** stores the filtered GAN and cGAN images.
-**runs** stores all trained models, results, charts and reports.
-**models\final** stores the final packaged model ready for use.
+**runs** stores all experiments, results, charts and reports (`traditional_augmentation`, `gan_models`, `final_model`, `cross_dataset`, `third_dataset`, `rice_loso`, `pooled_v2`).
+**models** stores the packaged models: `final` (forward model), `pooled`, `pooled_v2` (deployed) and `photo_gate`.
 
-# third data set overlap check
-===== third dataset: C:\Projects\Plant disease Recognition\dataset\third_dataset =====
-  Cotton___Bacterial_Blight            1303   (COT-AD)
-  Cotton___Healthy                      786   (COT-AD)
-  Groundnut___Healthy                   172   (Kenya (Zenodo))
-  Groundnut___Leaf_Spot_Early_Late      208   (Kenya (Zenodo))
-  Groundnut___Rosette                    42   (Kenya (Zenodo))
-  Groundnut___Rust                       91   (Kenya (Zenodo))
-  Rice___Bacterial_Leaf_Blight          479   (Paddy Doctor)
-  Rice___Brown_Spot                     965   (Paddy Doctor)
-  Rice___Healthy                       1764   (Paddy Doctor)
-  Rice___Leaf_Blast                    1738   (Paddy Doctor)
-  TOTAL 7548
+---
 
-===== overlap check =====
-  hashed third        7548 images in 70s
-  hashed internal     6642 images in 6s
-  hashed external    13539 images in 12s
-thr 4: copies of internal    50 (same label 1) | copies of external    73 (same label 25)
-thr 6: copies of internal   145 (same label 1) | copies of external   206 (same label 58)
-thr 8: copies of internal   383 (same label 15) | copies of external   494 (same label 83)
-clean images (no near-copy at thr 6): 7295 / 7548
+## How to use the deployed model
 
-class                               images  clean  distinct
-Cotton___Bacterial_Blight             1303   1275      1273
-Cotton___Healthy                       786    760       758
-Groundnut___Healthy                    172     80        66
-Groundnut___Leaf_Spot_Early_Late       208    134       128
-Groundnut___Rosette                     42     38        32
-Groundnut___Rust                        91     71        70
-Rice___Bacterial_Leaf_Blight           479    478       399
-Rice___Brown_Spot                      965    961       725
-Rice___Healthy                        1764   1760      1553
-Rice___Leaf_Blast                     1738   1738      1365
+Hand over the folder `models\pooled_v2` (it has its own developer README). In Python:
 
-===== model: final (tradv2_efficientnet_b0_s0) =====
-subset                            n     acc      F1 |  acc+hint  F1+hint
-clean | ALL                    7295  0.3328  0.2314 |    0.3883   0.4004
-clean | Cotton (COT-AD)        2035  0.2536  0.3602 |    0.4364   0.4731
-clean | Groundnut (Kenya (Zenodo))    323  0.4644  0.5518 |    0.5666   0.5971
-clean | Rice (Paddy Doctor)    4937  0.3569  0.1674 |    0.3569   0.1673
-distinct | ALL                 6369  0.3461  0.2292 |    0.4092   0.4031
-distinct | Cotton (COT-AD)     2031  0.2536  0.3605 |    0.4362   0.4732
-distinct | Groundnut (Kenya (Zenodo))    296  0.4662  0.5512 |    0.5709   0.5972
-distinct | Rice (Paddy Doctor)   4042  0.3837  0.1740 |    0.3837   0.1740
-  per class (clean, no hint): recall | top predictions
-    Cotton___Bacterial_Blight          n  1275 recall 0.023 | Gro:Alternaria_Lea 24%, Gro:Leaf_Spot_Earl 22%, Cot:Healthy 15%
-    Cotton___Healthy                   n   760 recall 0.641 | Cot:Healthy 64%, Gro:Healthy 30%, Gro:Alternaria_Lea 3%
-    Groundnut___Healthy                n    80 recall 0.438 | Gro:Healthy 44%, Gro:Rosette 42%, Gro:Leaf_Spot_Earl 14%
-    Groundnut___Leaf_Spot_Early_Late   n   134 recall 0.299 | Gro:Leaf_Spot_Earl 30%, Cot:Bacterial_Blig 22%, Gro:Rosette 16%
-    Groundnut___Rosette                n    38 recall 0.632 | Gro:Rosette 63%, Gro:Leaf_Spot_Earl 16%, Gro:Alternaria_Lea 10%
-    Groundnut___Rust                   n    71 recall 0.718 | Gro:Rust 72%, Cot:Bacterial_Blig 20%, Gro:Leaf_Spot_Earl 4%
-    Rice___Bacterial_Leaf_Blight       n   478 recall 0.000 | Ric:Healthy 92%, Ric:Sheath_Blight 5%, Ric:Leaf_Scald 2%
-    Rice___Brown_Spot                  n   961 recall 0.026 | Ric:Healthy 76%, Ric:Sheath_Blight 19%, Ric:Brown_Spot 3%
-    Rice___Healthy                     n  1760 recall 0.981 | Ric:Healthy 98%, Ric:Sheath_Blight 2%
-    Rice___Leaf_Blast                  n  1738 recall 0.006 | Ric:Healthy 56%, Ric:Sheath_Blight 34%, Ric:Brown_Spot 6%
+```python
+from plant_disease_model import PlantDiseaseModel
 
-===== model: pooled (pooled_tradv2_efficientnet_b0_s1) =====
-subset                            n     acc      F1 |  acc+hint  F1+hint
-clean | ALL                    7295  0.4876  0.4736 |    0.5145   0.5461
-clean | Cotton (COT-AD)        2035  0.7553  0.8342 |    0.8398   0.8777
-clean | Groundnut (Kenya (Zenodo))    323  0.7276  0.7420 |    0.7988   0.7728
-clean | Rice (Paddy Doctor)    4937  0.3616  0.1536 |    0.3618   0.1537
-distinct | ALL                 6369  0.5206  0.4709 |    0.5511   0.5458
-distinct | Cotton (COT-AD)     2031  0.7558  0.8347 |    0.8400   0.8780
-distinct | Groundnut (Kenya (Zenodo))    296  0.7196  0.7312 |    0.7939   0.7648
-distinct | Rice (Paddy Doctor)   4042  0.3879  0.1605 |    0.3882   0.1608
-  per class (clean, no hint): recall | top predictions
-    Cotton___Bacterial_Blight          n  1275 recall 0.613 | Cot:Bacterial_Blig 61%, Gro:Leaf_Spot_Earl 20%, Cot:Healthy 12%
-    Cotton___Healthy                   n   760 recall 0.993 | Cot:Healthy 99%, Gro:Healthy 1%
-    Groundnut___Healthy                n    80 recall 1.000 | Gro:Healthy 100%
-    Groundnut___Leaf_Spot_Early_Late   n   134 recall 0.619 | Gro:Leaf_Spot_Earl 62%, Gro:Rust 11%, Cot:Fusarium_Wilt 9%
-    Groundnut___Rosette                n    38 recall 0.395 | Gro:Rosette 40%, Gro:Healthy 29%, Gro:Leaf_Spot_Earl 13%
-    Groundnut___Rust                   n    71 recall 0.803 | Gro:Rust 80%, Cot:Bacterial_Blig 18%, Gro:Leaf_Spot_Earl 1%
-    Rice___Bacterial_Leaf_Blight       n   478 recall 0.006 | Ric:Healthy 97%, Ric:Brown_Spot 2%, Ric:Bacterial_Leaf 1%
-    Rice___Brown_Spot                  n   961 recall 0.012 | Ric:Healthy 90%, Ric:Sheath_Blight 6%, Ric:Bacterial_Leaf 2%
-    Rice___Healthy                     n  1760 recall 0.993 | Ric:Healthy 99%, Ric:Sheath_Blight 1%
-    Rice___Leaf_Blast                  n  1738 recall 0.013 | Ric:Healthy 85%, Ric:Sheath_Blight 7%, Ric:Bacterial_Leaf 3%
+model = PlantDiseaseModel("models/pooled_v2")
+result = model.predict("leaf.jpg", crop="Cotton")   # "Rice", "Cotton" or "Groundnut"
+```
 
-saved C:\Projects\Plant disease Recognition\runs\third_dataset\third_dataset_results.json
+The result contains the disease, the confidence, the top three guesses, `uncertain`, and `retake` with a message for the farmer when the photo is blurry, too dark or too far away. In the app, the farmer selects the crop, takes a close-up of one affected leaf, and rice results are shown as preliminary.
+
+---
+
+## Experiments and results
+
+All classifier scores are **macro-F1** (mean ± standard deviation over 3 seeds) unless stated otherwise. "In-domain" means validation photos from the training sources; "unseen" means a dataset the model never trained on.
+
+### 1. Data splits
+
+| Experiment | Train (images) | Validation (images) | Test (images) |
+|---|---|---|---|
+| Main study (forward), 16 classes | Internal 5,646 | Internal 996 | External 13,539 (6,788 distinct) |
+| Reverse, 10 classes | External 11,472 | External 2,067 | Internal 4,379 (10 shared classes) |
+| Pooled, 16 classes | Internal 5,646 + external 11,472 = 17,118 | 996 + 2,067 = 3,063 | Third dataset 7,295 clean |
+| Pooled v2, 16 classes | 5,646 + 11,472 + Paddy Doctor 4,201 = 21,319 | 996 + 2,067 + 745 = 3,808 | COT-AD 2,035 + Kenya 323 clean |
+| Rice LOSO, test Kaggle | External 3,092 + Paddy Doctor 4,201 | 1,317 | Kaggle 2,542 |
+| Rice LOSO, test external | Kaggle 2,160 + Paddy Doctor 4,201 | 1,127 | External rice 3,664 |
+| Rice LOSO, test Paddy Doctor | Kaggle 2,160 + external 3,092 | 954 | Paddy Doctor 4,946 |
+| Photo-quality gate | 9,000 close-ups + 4,201 field views | 2,870 + 745 | COT-AD 2,089 and Kenya 513 (acceptance) |
+
+Internal: group-aware split. External and Paddy Doctor: 85% / 15% by duplicate group, stratified by class, fixed split seed 12345. Third dataset: images with a near-copy in our data removed (7,548 → 7,295).
+
+### 2. Accuracy at each stage
+
+| Stage | Model | Evaluated on | Accuracy | Macro-F1 |
+|---|---|---|---|---|
+| 1. Baseline (no augmentation) | EfficientNet-B0 | External, unseen | 52.4% | 0.380 |
+| 2. Traditional augmentation | EfficientNet-B0 | External, unseen | 59.1% | 0.449 |
+| 3. Tradv2 (background swap) | EfficientNet-B0 | External, unseen | 64.4% | 0.533 |
+| 4. Tradv2 + GAN images | EfficientNet-B0 | External, unseen | 63.9% | 0.513 |
+| 5. Tradv2 + cGAN images | EfficientNet-B0 | External, unseen | 62.9% | 0.506 |
+| 6. Final model, confident answers only (≥ 0.5) | Tradv2 EfficientNet-B0 | External, 67.7% of images | 75.7% | 0.602 |
+| 7. Reverse direction | EfficientNet-B0 trained on external | Internal, 10 shared classes | 49.6% | 0.459 |
+| 8. Pooled | Internal + external | Validation, in-domain | 96.1% | 0.955 |
+| 9. Third dataset, forward model | Final model | COT-AD, Kenya, Paddy Doctor | 33.3% | 0.231 |
+| 10. Third dataset, pooled model | Pooled | COT-AD, Kenya, Paddy Doctor | 48.8% | 0.474 |
+| 11. Rice leave-one-source-out (mean of 3 folds) | Two rice sources | Third rice source, unseen | 44.4% | 0.346 |
+| 12. Pooled + photo gate | Pooled | Valid cotton + groundnut photos, unseen | 74.8% (83.2% with crop hint) | 0.687 |
+| 13. Pooled v2, in-domain | Pooled v2 | Validation, in-domain | 97.0% | 0.968 |
+| 14. Pooled v2 + photo gate (deployed) | Pooled v2 | Valid cotton + groundnut photos, unseen | 77.4% (85.7% with crop hint) | 0.700 |
+
+Stages 13–14 use one seed; the others are means over 3 seeds (stages 9, 10, 12 use the packaged models).
+
+### 3. Main study: augmentation × model (trained on internal, tested on external)
+
+| Augmentation | Model | Internal val F1 | External F1 (all images) | External F1 (distinct photos) | External accuracy |
+|---|---|---|---|---|---|
+| Baseline | ResNet-50 | 0.984 | 0.406 ± 0.067 | 0.388 ± 0.060 | 47.4% |
+| Baseline | EfficientNet-B0 | 0.983 | 0.380 ± 0.006 | 0.370 ± 0.003 | 52.4% |
+| Baseline | MobileNetV3 | 0.984 | 0.317 ± 0.021 | 0.326 ± 0.021 | 44.1% |
+| GAN | ResNet-50 | 0.984 | 0.389 ± 0.038 | 0.363 ± 0.036 | 46.9% |
+| GAN | EfficientNet-B0 | 0.978 | 0.396 ± 0.008 | 0.387 ± 0.005 | 56.9% |
+| GAN | MobileNetV3 | 0.983 | 0.311 ± 0.007 | 0.313 ± 0.010 | 44.1% |
+| cGAN | ResNet-50 | 0.984 | 0.346 ± 0.018 | 0.341 ± 0.023 | 43.3% |
+| cGAN | EfficientNet-B0 | 0.980 | 0.380 ± 0.011 | 0.368 ± 0.013 | 55.8% |
+| cGAN | MobileNetV3 | 0.983 | 0.295 ± 0.013 | 0.311 ± 0.011 | 42.6% |
+| Traditional | ResNet-50 | 0.989 | 0.460 ± 0.015 | 0.420 ± 0.027 | 55.9% |
+| Traditional | EfficientNet-B0 | 0.983 | 0.449 ± 0.006 | 0.431 ± 0.008 | 59.1% |
+| Traditional | MobileNetV3 | 0.989 | 0.409 ± 0.006 | 0.412 ± 0.007 | 56.1% |
+| **Tradv2** | ResNet-50 | 0.987 | 0.521 ± 0.016 | **0.527 ± 0.006** | 63.9% |
+| **Tradv2** | **EfficientNet-B0** | 0.981 | **0.533 ± 0.006** | 0.521 ± 0.006 | **64.4%** |
+| Tradv2 | MobileNetV3 | 0.988 | 0.455 ± 0.007 | 0.490 ± 0.014 | 60.8% |
+| Tradv2 + GAN | ResNet-50 | 0.985 | 0.515 ± 0.005 | 0.512 ± 0.011 | 62.4% |
+| Tradv2 + GAN | EfficientNet-B0 | 0.977 | 0.513 ± 0.011 | 0.511 ± 0.005 | 63.9% |
+| Tradv2 + GAN | MobileNetV3 | 0.980 | 0.436 ± 0.020 | 0.464 ± 0.020 | 59.2% |
+| Tradv2 + cGAN | ResNet-50 | 0.983 | 0.500 ± 0.003 | 0.500 ± 0.013 | 62.0% |
+| Tradv2 + cGAN | EfficientNet-B0 | 0.975 | 0.506 ± 0.009 | 0.505 ± 0.007 | 62.9% |
+| Tradv2 + cGAN | MobileNetV3 | 0.981 | 0.447 ± 0.008 | 0.485 ± 0.011 | 61.8% |
+
+Tradv2 is the best augmentation for every model; adding GAN or cGAN images lowers it. The ranking on distinct photos is almost the same (Spearman ρ = 0.977).
+
+### 4. Augmentation effect per crop (EfficientNet-B0)
+
+| Augmentation | External F1 | Cotton F1 | Groundnut F1 | Rice F1 | Cross-crop error |
+|---|---|---|---|---|---|
+| Baseline | 0.380 | 0.172 | 0.751 | 0.369 | 20.4% |
+| GAN | 0.396 | 0.161 | 0.798 | 0.347 | 15.5% |
+| cGAN | 0.380 | 0.153 | 0.790 | 0.330 | 16.1% |
+| Traditional | 0.449 | 0.263 | 0.798 | 0.424 | 14.3% |
+| **Tradv2** | **0.533** | **0.426** | **0.822** | **0.448** | **8.1%** |
+| Tradv2 + GAN | 0.513 | 0.369 | 0.826 | 0.440 | 8.8% |
+| Tradv2 + cGAN | 0.506 | 0.356 | 0.812 | 0.443 | 9.2% |
+
+### 5. Final forward model (`models\final`)
+
+| Item | Value |
+|---|---|
+| Model | EfficientNet-B0 + Tradv2, seed 0 |
+| Internal val F1 | 0.982 |
+| External F1 / accuracy | 0.528 / 63.9% |
+| External F1 on distinct photos | 0.520 (95% CI 0.499–0.539) |
+| Confidence ≥ 0.5 | 67.7% of images answered, 75.7% accuracy |
+| With crop hint | F1 0.593 (cotton accuracy 32.8% → 55.9%) |
+
+### 6. Cross-dataset experiments (EfficientNet-B0)
+
+| Experiment | Trained on | Tested on | Macro-F1 | Accuracy |
+|---|---|---|---|---|
+| Forward, traditional | Internal | External | 0.449 ± 0.006 | 59.1% |
+| Forward, tradv2 | Internal | External | 0.533 ± 0.006 | 64.4% |
+| Reverse | External | Internal (10 shared classes) | 0.459 ± 0.013 | 49.6% |
+| Pooled | Internal + 85% external | Validation (in-domain) | 0.955 ± 0.004 | 96.1% |
+| Pooled v2 | Internal + external + Paddy Doctor | Validation (in-domain) | 0.968 (1 seed) | 97.0% |
+
+| Class (recall on the other dataset) | Forward (Tradv2) | Reverse | Pooled (external val) |
+|---|---|---|---|
+| Cotton Fusarium Wilt | 0.5% | 2.4% | 87–92% |
+| Rice Leaf Blast | 18–22% | 20% | 98–100% |
+| Rice Bacterial Leaf Blight | 1% | 63% | 50–61% |
+| Rice Brown Spot | 85–87% | 24% | 97–98% |
+| Cotton Healthy | 51–61% | 100% | 100% |
+
+Fusarium Wilt and Leaf Blast fail in both directions but work once both datasets are in training: the sources define these diseases differently.
+
+### 7. Independent third dataset (no gate, no crop hint)
+
+| Third dataset (clean images) | n | Final model F1 | Final model acc | Pooled model F1 | Pooled model acc |
+|---|---|---|---|---|---|
+| Cotton – COT-AD | 2,035 | 0.360 | 25.4% | **0.834** | **75.5%** |
+| Groundnut – Kenya | 323 | 0.552 | 46.4% | **0.742** | **72.8%** |
+| Rice – Paddy Doctor | 4,937 | 0.167 | 35.7% | 0.154 | 36.2% |
+| **All** | 7,295 | 0.231 | 33.3% | **0.474** | **48.8%** |
+| All, with crop hint | 7,295 | 0.400 | 38.8% | **0.546** | **51.5%** |
+
+Almost all diseased Paddy Doctor images were predicted Healthy: its photos show whole canopies with small lesions, while all rice training images are single-leaf close-ups.
+
+### 8. Rice diagnosis and leave-one-source-out
+
+| Pooled model on Paddy Doctor | Macro-F1 | BLB | Brown Spot | Leaf Blast | Healthy |
+|---|---|---|---|---|---|
+| Whole image | 0.119 | 1% | 1% | 1% | 99% |
+| Tiles 2×2, any disease ≥ 0.5 | 0.265 | 14% | 12% | 10% | 95% |
+| Tiles 3×3, any disease ≥ 0.5 | 0.383 | 21% | 28% | 26% | 81% |
+
+| Rice LOSO: unseen test source | Trained on | Val F1 | Test F1 | Test accuracy |
+|---|---|---|---|---|
+| Kaggle | External + Paddy Doctor | 0.96 | 0.384 ± 0.015 | 42.7% |
+| External (Sethy) | Kaggle + Paddy Doctor | 0.98 | 0.489 ± 0.005 | 53.3% |
+| Paddy Doctor | Kaggle + External | 0.97 | 0.165 ± 0.006 | 37.3% |
+| **Mean** | | | **0.346** | **44.4%** |
+
+Adding Paddy Doctor raised Leaf Blast recall on the Sethy set from 22% to 67%. Close-up training data does not transfer to canopy photos.
+
+### 9. Real-use accuracy with the photo gate (valid photos, unseen cotton and groundnut)
+
+| Model | Crop (new source) | Passed gate | Accuracy | With crop hint | Accuracy when confident | Confident + crop hint |
+|---|---|---|---|---|---|---|
+| Pooled | Cotton – COT-AD | 98.1% | 75.1% | 83.7% | 81.7% | 87.2% |
+| Pooled | Groundnut – Kenya | 100% | 72.8% | 79.9% | 81.1% | 83.1% |
+| **Pooled v2** | Cotton – COT-AD | 98.1% | **78.2%** | **86.4%** | **85.3%** | **89.5%** |
+| **Pooled v2** | Groundnut – Kenya | 100% | **72.8%** | **81.1%** | **81.2%** | **85.0%** |
+| **Pooled v2** | Cotton + groundnut | 98.4% | **77.4%** | **85.7%** | **84.8%** | **88.9%** |
+
+The gate rejected all Paddy Doctor field photos and accepted all COT-AD and Kenya close-ups. Rice has no independent test for pooled v2 because Paddy Doctor is in its training data.
+
+### 10. Validity checks
+
+| Check | Result |
+|---|---|
+| Packaged final model reproduces training | Accuracy 63.87% vs 63.89% |
+| Packaged pooled model reproduces training | F1 0.9586 vs 0.9586 |
+| Hidden copies in external set | 13,539 images → 6,788 distinct photos |
+| Final model on distinct photos | F1 0.520 vs 0.528 on all images |
+| Ranking on distinct photos | Spearman ρ = 0.977 |
+| Val images with a copy in train removed | Internal val F1 0.9825 vs 0.9820 (no inflation) |
+| External images copied from training | 0 same-class copies (no leakage) |
+| Distinct photos in training set | ~4,911 of 5,646 |
+
+---
+
+## Limitations and future work
+
+- Independent tests cover only some classes (cotton Bacterial Blight and Healthy, four groundnut and four rice classes); COT-AD's "Leaf Spot/Bacterial Blight" is an approximate match.
+- Rice is experimental: about 45–50% accuracy on close-up photos from new sources.
+- Some rice labels (Bacterial Leaf Blight vs Sheath Blight) may be inconsistent between datasets and need expert review.
+- The photo gate's field-view examples are rice only; its blur check is lenient for phone photos.
+- Pooled v2 was trained with one seed.
+- Next steps: expert-labelled field photos from Indian farms as a final test, label review by a plant pathologist, zoom-out and glare augmentation, and retraining on all sources once a new test set exists.
+
+---
+
+## Dataset citations
+
+### Training (internal)
+
+**Cotton:** Ripon, S., et al. (2025). *Cotton Leaf Image Dataset for Disease Classification* (Version 1) [Data set]. Mendeley Data. https://doi.org/10.17632/t9hgvk2h9p.1 (original subset: Alternaria Leaf Spot 173, Bacterial Blight 218, Fusarium Wilt 337, Healthy Leaf 333, Verticillium Wilt 312).
+
+**Groundnut:** Sasmal, B., Das, A., Dhal, K. G., Saheb, S. K. B., Abu Khurma, R., & Castillo-Valdivieso, P. A. (2024). *A novel groundnut leaf dataset for detection and classification of groundnut leaf diseases* (Version 2) [Data set]. Mendeley Data. https://doi.org/10.17632/x6x5jkk873.2. Article: *Data in Brief, 55*, 110763.
+
+**Rice:** anshulm257. *Rice Disease Dataset* [Data set]. Kaggle. https://www.kaggle.com/datasets/anshulm257/rice-disease-dataset
+
+### External
+
+**Groundnut:** Aishwarya, M. P., & Reddy, A. P. (2023). Dataset of groundnut plant leaf images for classification and detection. *Data in Brief, 48*, 109185. https://doi.org/10.1016/j.dib.2023.109185 (early and late leaf spot merged; rust and early rust merged).
+
+**Rice:** Sethy, P. K., Barpanda, N. K., Rath, A. K., & Behera, S. K. (2020). Deep feature based rice leaf disease identification using support vector machine. *Computers and Electronics in Agriculture, 175*, 105527. Dataset: *Rice Leaf Disease Image Samples*, Mendeley Data. https://doi.org/10.17632/fwcj7stb8r.1 (Tungro not used).
+
+**Rice (Healthy), probable source:** *RiceLeafBD* [Data set]. Mendeley Data. https://doi.org/10.17632/kx9rx8p2mz.1
+
+**Cotton:** Kaggle; Serosh Karim Noon's *Cotton Leaf Disease Dataset*.
+
+### Third (independent test)
+
+**Rice:** Petchiammal A., Briskline Kiruba S., Murugan D., & Arjunan P. (2023). *Paddy Doctor: A Visual Image Dataset for Automated Paddy Disease Classification and Benchmarking*. CODS-COMAD 2023. https://arxiv.org/abs/2205.11108 ; IEEE DataPort https://doi.org/10.21227/hz4v-af08
+
+**Cotton:** *COT-AD: Cotton Analysis Dataset* (2025), IIT Gandhinagar team. https://arxiv.org/abs/2507.18532 ; Kaggle https://www.kaggle.com/datasets/aamaanakbar/cot-ad1 ; IEEE DataPort https://doi.org/10.21227/bpqn-9a12 (DSLR classification: Fresh_Leaf and Leaf_Spot_Bacterial_Blight used).
+
+**Groundnut:** University of Nairobi (2025). *Image dataset of healthy and pathogen-affected peanut leaves with suggested control measures*. Zenodo, CC BY 4.0. https://zenodo.org/records/17053222
+
