@@ -121,3 +121,84 @@ This project trains a deep learning model to recognise leaf diseases in rice, co
 **synthetic** stores the filtered GAN and cGAN images.
 **runs** stores all trained models, results, charts and reports.
 **models\final** stores the final packaged model ready for use.
+
+# third data set overlap check
+===== third dataset: C:\Projects\Plant disease Recognition\dataset\third_dataset =====
+  Cotton___Bacterial_Blight            1303   (COT-AD)
+  Cotton___Healthy                      786   (COT-AD)
+  Groundnut___Healthy                   172   (Kenya (Zenodo))
+  Groundnut___Leaf_Spot_Early_Late      208   (Kenya (Zenodo))
+  Groundnut___Rosette                    42   (Kenya (Zenodo))
+  Groundnut___Rust                       91   (Kenya (Zenodo))
+  Rice___Bacterial_Leaf_Blight          479   (Paddy Doctor)
+  Rice___Brown_Spot                     965   (Paddy Doctor)
+  Rice___Healthy                       1764   (Paddy Doctor)
+  Rice___Leaf_Blast                    1738   (Paddy Doctor)
+  TOTAL 7548
+
+===== overlap check =====
+  hashed third        7548 images in 70s
+  hashed internal     6642 images in 6s
+  hashed external    13539 images in 12s
+thr 4: copies of internal    50 (same label 1) | copies of external    73 (same label 25)
+thr 6: copies of internal   145 (same label 1) | copies of external   206 (same label 58)
+thr 8: copies of internal   383 (same label 15) | copies of external   494 (same label 83)
+clean images (no near-copy at thr 6): 7295 / 7548
+
+class                               images  clean  distinct
+Cotton___Bacterial_Blight             1303   1275      1273
+Cotton___Healthy                       786    760       758
+Groundnut___Healthy                    172     80        66
+Groundnut___Leaf_Spot_Early_Late       208    134       128
+Groundnut___Rosette                     42     38        32
+Groundnut___Rust                        91     71        70
+Rice___Bacterial_Leaf_Blight           479    478       399
+Rice___Brown_Spot                      965    961       725
+Rice___Healthy                        1764   1760      1553
+Rice___Leaf_Blast                     1738   1738      1365
+
+===== model: final (tradv2_efficientnet_b0_s0) =====
+subset                            n     acc      F1 |  acc+hint  F1+hint
+clean | ALL                    7295  0.3328  0.2314 |    0.3883   0.4004
+clean | Cotton (COT-AD)        2035  0.2536  0.3602 |    0.4364   0.4731
+clean | Groundnut (Kenya (Zenodo))    323  0.4644  0.5518 |    0.5666   0.5971
+clean | Rice (Paddy Doctor)    4937  0.3569  0.1674 |    0.3569   0.1673
+distinct | ALL                 6369  0.3461  0.2292 |    0.4092   0.4031
+distinct | Cotton (COT-AD)     2031  0.2536  0.3605 |    0.4362   0.4732
+distinct | Groundnut (Kenya (Zenodo))    296  0.4662  0.5512 |    0.5709   0.5972
+distinct | Rice (Paddy Doctor)   4042  0.3837  0.1740 |    0.3837   0.1740
+  per class (clean, no hint): recall | top predictions
+    Cotton___Bacterial_Blight          n  1275 recall 0.023 | Gro:Alternaria_Lea 24%, Gro:Leaf_Spot_Earl 22%, Cot:Healthy 15%
+    Cotton___Healthy                   n   760 recall 0.641 | Cot:Healthy 64%, Gro:Healthy 30%, Gro:Alternaria_Lea 3%
+    Groundnut___Healthy                n    80 recall 0.438 | Gro:Healthy 44%, Gro:Rosette 42%, Gro:Leaf_Spot_Earl 14%
+    Groundnut___Leaf_Spot_Early_Late   n   134 recall 0.299 | Gro:Leaf_Spot_Earl 30%, Cot:Bacterial_Blig 22%, Gro:Rosette 16%
+    Groundnut___Rosette                n    38 recall 0.632 | Gro:Rosette 63%, Gro:Leaf_Spot_Earl 16%, Gro:Alternaria_Lea 10%
+    Groundnut___Rust                   n    71 recall 0.718 | Gro:Rust 72%, Cot:Bacterial_Blig 20%, Gro:Leaf_Spot_Earl 4%
+    Rice___Bacterial_Leaf_Blight       n   478 recall 0.000 | Ric:Healthy 92%, Ric:Sheath_Blight 5%, Ric:Leaf_Scald 2%
+    Rice___Brown_Spot                  n   961 recall 0.026 | Ric:Healthy 76%, Ric:Sheath_Blight 19%, Ric:Brown_Spot 3%
+    Rice___Healthy                     n  1760 recall 0.981 | Ric:Healthy 98%, Ric:Sheath_Blight 2%
+    Rice___Leaf_Blast                  n  1738 recall 0.006 | Ric:Healthy 56%, Ric:Sheath_Blight 34%, Ric:Brown_Spot 6%
+
+===== model: pooled (pooled_tradv2_efficientnet_b0_s1) =====
+subset                            n     acc      F1 |  acc+hint  F1+hint
+clean | ALL                    7295  0.4876  0.4736 |    0.5145   0.5461
+clean | Cotton (COT-AD)        2035  0.7553  0.8342 |    0.8398   0.8777
+clean | Groundnut (Kenya (Zenodo))    323  0.7276  0.7420 |    0.7988   0.7728
+clean | Rice (Paddy Doctor)    4937  0.3616  0.1536 |    0.3618   0.1537
+distinct | ALL                 6369  0.5206  0.4709 |    0.5511   0.5458
+distinct | Cotton (COT-AD)     2031  0.7558  0.8347 |    0.8400   0.8780
+distinct | Groundnut (Kenya (Zenodo))    296  0.7196  0.7312 |    0.7939   0.7648
+distinct | Rice (Paddy Doctor)   4042  0.3879  0.1605 |    0.3882   0.1608
+  per class (clean, no hint): recall | top predictions
+    Cotton___Bacterial_Blight          n  1275 recall 0.613 | Cot:Bacterial_Blig 61%, Gro:Leaf_Spot_Earl 20%, Cot:Healthy 12%
+    Cotton___Healthy                   n   760 recall 0.993 | Cot:Healthy 99%, Gro:Healthy 1%
+    Groundnut___Healthy                n    80 recall 1.000 | Gro:Healthy 100%
+    Groundnut___Leaf_Spot_Early_Late   n   134 recall 0.619 | Gro:Leaf_Spot_Earl 62%, Gro:Rust 11%, Cot:Fusarium_Wilt 9%
+    Groundnut___Rosette                n    38 recall 0.395 | Gro:Rosette 40%, Gro:Healthy 29%, Gro:Leaf_Spot_Earl 13%
+    Groundnut___Rust                   n    71 recall 0.803 | Gro:Rust 80%, Cot:Bacterial_Blig 18%, Gro:Leaf_Spot_Earl 1%
+    Rice___Bacterial_Leaf_Blight       n   478 recall 0.006 | Ric:Healthy 97%, Ric:Brown_Spot 2%, Ric:Bacterial_Leaf 1%
+    Rice___Brown_Spot                  n   961 recall 0.012 | Ric:Healthy 90%, Ric:Sheath_Blight 6%, Ric:Bacterial_Leaf 2%
+    Rice___Healthy                     n  1760 recall 0.993 | Ric:Healthy 99%, Ric:Sheath_Blight 1%
+    Rice___Leaf_Blast                  n  1738 recall 0.013 | Ric:Healthy 85%, Ric:Sheath_Blight 7%, Ric:Bacterial_Leaf 3%
+
+saved C:\Projects\Plant disease Recognition\runs\third_dataset\third_dataset_results.json

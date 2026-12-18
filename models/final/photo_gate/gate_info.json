@@ -1,0 +1,29 @@
+{
+  "arch": "mobilenet_v3_small",
+  "classes": [
+    "closeup",
+    "field_view"
+  ],
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "field_view_threshold": 0.5,
+  "sharpness_min": 2.274838764667511,
+  "brightness_min": 50.0,
+  "brightness_max": 215.0,
+  "val_balanced_acc": 1.0,
+  "acceptance_unseen": {
+    "COT-AD cotton (close-up)": 1.0,
+    "Kenya groundnut (close-up)": 1.0,
+    "external cotton (mixed, excluded from training)": 0.9925187032418953
+  },
+  "note": "field-view examples are rice canopies (Paddy Doctor) only"
+}
